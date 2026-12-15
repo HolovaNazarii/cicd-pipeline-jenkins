@@ -12,6 +12,8 @@ pipeline {
         APP_ENV    = 'dev'
         APP_PORT   = '3001'
         IMAGE_NAME = 'nodedev'
+        // params are empty on the very first run, so fall back to the default tag
+        TAG        = "${params.IMAGE_TAG ?: 'v1.0'}"
         CONTAINER  = 'app-dev'
     }
 
@@ -22,7 +24,7 @@ pipeline {
                                                   usernameVariable: 'DH_USER',
                                                   passwordVariable: 'DH_PASS')]) {
                     // pull first, so the old container keeps running while the image downloads
-                    sh 'docker pull $DH_USER/$IMAGE_NAME:$IMAGE_TAG'
+                    sh 'docker pull $DH_USER/$IMAGE_NAME:$TAG'
                 }
             }
         }
@@ -35,7 +37,7 @@ pipeline {
                     sh '''
                         docker rm -f $CONTAINER 2>/dev/null || true
                         docker run -d --name $CONTAINER --restart unless-stopped \
-                            --expose 3000 -p $APP_PORT:3000 $DH_USER/$IMAGE_NAME:$IMAGE_TAG
+                            --expose 3000 -p $APP_PORT:3000 $DH_USER/$IMAGE_NAME:$TAG
                     '''
                 }
             }

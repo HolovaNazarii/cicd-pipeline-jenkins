@@ -14,12 +14,14 @@ pipeline {
         stage('Prepare') {
             steps {
                 script {
-                    env.APP_ENV    = params.ENV
-                    env.APP_PORT   = (params.ENV == 'main') ? '3000' : '3001'
-                    env.IMAGE_NAME = "node${params.ENV}"
-                    env.CONTAINER  = "app-${params.ENV}"
-                    currentBuild.description = "${params.ENV} : ${params.IMAGE_TAG}"
-                    echo "Deploying ${env.IMAGE_NAME}:${params.IMAGE_TAG} to ${env.APP_ENV} on port ${env.APP_PORT}"
+                    // params are empty on the very first run, so fall back to the defaults
+                    env.APP_ENV    = params.ENV ?: 'main'
+                    env.TAG        = params.IMAGE_TAG ?: 'v1.0'
+                    env.APP_PORT   = (env.APP_ENV == 'main') ? '3000' : '3001'
+                    env.IMAGE_NAME = "node${env.APP_ENV}"
+                    env.CONTAINER  = "app-${env.APP_ENV}"
+                    currentBuild.description = "${env.APP_ENV} : ${env.TAG}"
+                    echo "Deploying ${env.IMAGE_NAME}:${env.TAG} to ${env.APP_ENV} on port ${env.APP_PORT}"
                 }
             }
         }
@@ -29,7 +31,7 @@ pipeline {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
                                                   usernameVariable: 'DH_USER',
                                                   passwordVariable: 'DH_PASS')]) {
-                    sh 'docker pull $DH_USER/$IMAGE_NAME:$IMAGE_TAG'
+                    sh 'docker pull $DH_USER/$IMAGE_NAME:$TAG'
                 }
             }
         }
@@ -42,7 +44,7 @@ pipeline {
                     sh '''
                         docker rm -f $CONTAINER 2>/dev/null || true
                         docker run -d --name $CONTAINER --restart unless-stopped \
-                            --expose 3000 -p $APP_PORT:3000 $DH_USER/$IMAGE_NAME:$IMAGE_TAG
+                            --expose 3000 -p $APP_PORT:3000 $DH_USER/$IMAGE_NAME:$TAG
                     '''
                 }
             }
