@@ -77,9 +77,9 @@ pipeline {
                 sh '''
                     docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
-                        -v trivy-cache:/root/.cache/ \
+                        -v trivy-cache-$APP_ENV:/root/.cache/ \
                         aquasec/trivy:latest image --exit-code 0 \
-                        --severity HIGH,CRITICAL --no-progress \
+                        --scanners vuln --severity HIGH,CRITICAL --no-progress \
                         $IMAGE_NAME:$IMAGE_TAG > trivy-report.txt
                     echo "Vulnerability Report (summary):"
                     grep -E "^Total:|\\((debian|node-pkg)\\)" trivy-report.txt || true
